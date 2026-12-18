@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="桃園市立楊梅高級中等學校歷年新聞剪輯 3D 時空膠囊互動典藏與新聞廣播總部場景，支援桌面與行動裝置操控及 PWA 安裝。" />
+  <meta name="theme-color" content="#0c121e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="梅高新聞館" />
+  <title>楊梅高中・時空新聞廣播總部｜歷年新聞剪輯 3D 典藏館</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="icon" type="image/jpeg" href="./校徽.jpg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+  <!-- GSAP 動畫引擎 & Tone.js 互動音訊引擎 -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+  <!-- 預載雲端硬碟同步之歷年新聞資料庫 -->
+  <script src="./data/news_archive.js"></script>
+</head>
+<body>
+  <!-- 3D 場景畫布容器 -->
+  <div id="canvas-container" aria-label="楊梅高中 3D 時空新聞廣播總部互動場景"></div>
+
+  <!-- 載入啟動畫面 -->
+  <div id="boot-screen" role="status" aria-live="polite">
+    <div class="boot-card">
+      <div class="boot-emblem-wrap">
+        <img src="./校徽.jpg" alt="桃園市立楊梅高中校徽" class="boot-emblem" />
+      </div>
+      <p class="boot-kicker">YMHS CHRONICLE BROADCAST &amp; ARCHIVE</p>
+      <h1 class="boot-title">楊梅高中・時空新聞廣播總部</h1>
+      <p class="boot-desc">正在建構 3D 新聞轉播大樓、動態儀表板與歷年時空膠囊環艙…</p>
+      <div class="boot-progress-track">
+        <div id="boot-progress-bar" class="boot-progress-bar"></div>
+      </div>
+      <div class="boot-actions">
+        <button id="btn-enter-world" class="btn-primary" type="button" disabled>
+          進入新聞廣播總部（啟動音效與 3D 場景）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頂部主導覽與狀態儀表列 -->
+  <header id="top-hud" class="hud-bar">
+    <div class="hud-top-row">
+      <div class="brand-block" id="btn-brand-home" title="回到全景視角">
+        <img src="./校徽.jpg" alt="楊梅高中校徽" class="brand-emblem" />
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="live-dot" aria-hidden="true"></span>
+            <h1 class="brand-title">楊梅高中・時空新聞廣播總部</h1>
+            <span id="offline-badge" class="offline-badge" hidden>離線模式</span>
+          </div>
+          <p class="brand-subtitle" id="hud-archive-summary">載入歷年新聞膠囊中…</p>
+        </div>
+      </div>
+
+      <!-- 手機版第一列快速回到全景按鈕 -->
+      <button id="btn-panorama-mobile" class="hud-btn hud-btn-accent show-mobile-only" type="button" title="重置鏡頭回到全景視角">
+        <span>回到全景</span>
+      </button>
+    </div>
+
+    <!-- 快捷鏡頭與系統工具列 -->
+    <nav class="hud-controls" aria-label="場景視角與系統控制">
+      <button id="btn-panorama" class="hud-btn hud-btn-accent hide-mobile-only" type="button" title="重置鏡頭回到全景視角">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 5c-4.97 0-9 2.69-9 6v2c0 3.31 4.03 6 9 6s9-2.69 9-6v-2c0-3.31-4.03-6-9-6zm0 2c3.87 0 7 1.79 7 4s-3.13 4-7 4-7-1.79-7-4 3.13-4 7-4zm-1 5.5v3.25L7.5 12.5 11 9.25v3.25z"/></svg>
+        <span>回到全景</span>
+      </button>
+      <button id="btn-focus-vault" class="hud-btn" type="button" title="聚焦中央時空膠囊環艙">
+        <span>時空膠囊陣列</span>
+      </button>
+      <button id="btn-focus-desk" class="hud-btn" type="button" title="聚焦新聞主導播台與儀表牆">
+        <span>新聞導播室</span>
+      </button>
+      <button id="btn-drone-cam" class="hud-btn" type="button" title="切換新聞航拍無人機巡航視角">
+        <span>無人機視角</span>
+      </button>
+      <button id="btn-day-night" class="hud-btn" type="button" title="切換晨曦採訪光與夜間轉播燈光">
+        <span id="label-lighting">夜間轉播</span>
+      </button>
+      <button id="btn-audio-toggle" class="hud-btn" type="button" aria-pressed="true" title="切換 Tone.js 互動音效">
+        <span id="label-audio">音效：開</span>
+      </button>
+      <button id="btn-sync-modal" class="hud-btn" type="button" title="同步 Google 雲端硬碟最新年份與 PDF">
+        <span>雲端同步</span>
+      </button>
+      <button id="btn-pwa-install" class="hud-btn hud-btn-install" type="button" hidden title="將梅高新聞館安裝至桌面或手機主畫面">
+        <span>安裝 App</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 3D 物件懸浮提示籤（滑鼠指到膠囊、人物或設備時顯示） -->
+  <div id="hover-tooltip" class="hover-tooltip" hidden>
+    <span id="tooltip-tag" class="tooltip-tag">時空膠囊</span>
+    <strong id="tooltip-title" class="tooltip-title">2026年</strong>
+    <span id="tooltip-sub" class="tooltip-sub">點擊開啟當年新聞剪輯</span>
+  </div>
+
+  <!-- 底部時空膠囊快速導航軌與操作指引（僅顯示膠囊年份座標，未點選前絕不展開新聞內容） -->
+  <section id="bottom-dock" class="bottom-dock" aria-label="時空膠囊年份軌道">
+    <div class="dock-header">
+      <div class="dock-legend">
+        <span class="legend-item"><i class="dot dot-active"></i>歷年典藏膠囊</span>
+        <span class="legend-item"><i class="dot dot-empty"></i>待補檔年份</span>
+        <span class="legend-item"><i class="dot dot-future"></i>未來 10 年預留膠囊</span>
+      </div>
+      <div class="dock-hint" id="controls-hint">
+        桌面：左鍵拖曳旋轉・右鍵平移・滾輪縮放・點擊膠囊或人物互動｜手機：單指旋轉・雙指縮放
+      </div>
+    </div>
+    <div id="capsule-rail" class="capsule-rail" role="listbox" aria-label="選擇年份時空膠囊">
+      <!-- 由 JS 動態產生歷年膠囊按鈕 + 未來 10 年預留膠囊按鈕 -->
+    </div>
+  </section>
+
+  <!-- 人物與設備互動對話浮層 -->
+  <aside id="character-dialog" class="character-dialog" hidden aria-live="polite">
+    <div class="dialog-header">
+      <div>
+        <span id="dialog-role" class="dialog-role">新聞主播</span>
+        <h2 id="dialog-name" class="dialog-name">林雅筑 總編輯</h2>
+      </div>
+      <button id="btn-close-dialog" class="icon-close" type="button" aria-label="關閉對話">✕</button>
+    </div>
+    <p id="dialog-message" class="dialog-message"></p>
+    <div id="dialog-actions" class="dialog-actions"></div>
+  </aside>
+
+  <!-- 第二階段介面：點選某一顆時空膠囊後，才展開「當年新聞剪輯清單」面板 -->
+  <aside id="capsule-drawer" class="capsule-drawer" hidden aria-labelledby="drawer-year-title">
+    <div class="drawer-grabber" aria-hidden="true"></div>
+    <div class="drawer-top">
+      <div class="drawer-badge-row">
+        <span id="drawer-capsule-badge" class="capsule-status-badge">已封存典藏膠囊</span>
+        <div class="drawer-nav-arrows">
+          <button id="btn-prev-capsule" class="mini-btn" type="button" title="上一顆時空膠囊">◀ 上一年</button>
+          <button id="btn-next-capsule" class="mini-btn" type="button" title="下一顆時空膠囊">下一年 ▶</button>
+          <button id="btn-close-drawer" class="icon-close" type="button" aria-label="關閉時空膠囊面板">✕</button>
+        </div>
+      </div>
+      <div class="drawer-title-row">
+        <h2 id="drawer-year-title" class="drawer-year-title">2026 年新聞時空膠囊</h2>
+        <span id="drawer-clip-count" class="drawer-clip-count">32 則剪輯</span>
+      </div>
+      <p id="drawer-subtitle" class="drawer-subtitle">點選下方任一新聞剪輯項目，即可調閱該篇 PDF 報紙剪輯內容。</p>
+
+      <!-- 搜尋篩選列（僅在有新聞的膠囊顯示） -->
+      <div id="drawer-filter-bar" class="drawer-filter-bar">
+        <input
+          id="input-clip-search"
+          type="search"
+          class="clip-search-input"
+          placeholder="篩選本年度新聞主題或日期（例如：管樂、標槍、放榜）…"
+          aria-label="篩選本年度新聞剪輯"
+        />
+        <select id="select-clip-sort" class="clip-sort-select" aria-label="排序方式">
+          <option value="asc">依日期舊 → 新</option>
+          <option value="desc">依日期新 → 舊</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 新聞剪輯清單容器 -->
+    <div id="clip-list-container" class="clip-list-container" role="list">
+      <!-- 點選膠囊後才動態渲染該年份新聞剪輯卡片 -->
+    </div>
+
+    <div class="drawer-footer">
+      <a id="link-year-drive" href="#" target="_blank" rel="noopener noreferrer" class="secondary-link">
+        開啟雲端硬碟本年度資料夾
+      </a>
+      <button id="btn-drawer-panorama" class="mini-btn" type="button">收合並回到全景</button>
+    </div>
+  </aside>
+
+  <!-- 第三階段介面：點選某一則新聞剪輯後，才展現 PDF 內容閱覽器 -->
+  <div id="pdf-modal" class="pdf-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pdf-modal-title">
+    <div class="pdf-modal-backdrop" id="pdf-modal-backdrop"></div>
+    <div class="pdf-reader-shell">
+      <header class="pdf-reader-header">
+        <div class="pdf-meta-block">
+          <span id="pdf-date-chip" class="pdf-date-chip">2026-11-08</span>
+          <h2 id="pdf-modal-title" class="pdf-modal-title">新聞主題載入中</h2>
+        </div>
+        <div class="pdf-reader-controls">
+          <button id="btn-prev-pdf" class="mini-btn" type="button" title="本年度上一則新聞">◀ 上一則</button>
+          <span id="pdf-index-indicator" class="pdf-index-indicator">1 / 1</span>
+          <button id="btn-next-pdf" class="mini-btn" type="button" title="本年度下一則新聞">下一則 ▶</button>
+          <a id="link-open-raw-pdf" href="#" target="_blank" rel="noopener noreferrer" class="btn-external-pdf">
+            新分頁開啟 PDF
+          </a>
+          <button id="btn-close-pdf" class="icon-close" type="button" aria-label="關閉 PDF 閱覽器">✕</button>
+        </div>
+      </header>
+
+      <div class="pdf-stage">
+        <div id="pdf-loading-overlay" class="pdf-loading-overlay">
+          <div class="spinner"></div>
+          <p>正在從雲端檔案庫調閱新聞剪輯 PDF…</p>
+        </div>
+        <iframe
+          id="pdf-iframe"
+          class="pdf-iframe"
+          title="楊梅高中新聞剪輯 PDF 預覽"
+          src="about:blank"
+          allow="autoplay"
+        ></iframe>
+      </div>
+
+      <footer class="pdf-reader-footer">
+        <span id="pdf-filename-display" class="pdf-filename-display">檔案名稱：—</span>
+        <span class="pdf-fallback-note">若瀏覽器阻擋內嵌預覽，請點選右上角「新分頁開啟 PDF」直接檢視。</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 雲端硬碟動態同步與未來擴充設定面板 -->
+  <div id="sync-modal" class="pdf-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="pdf-modal-backdrop" id="sync-modal-backdrop"></div>
+    <div class="sync-dialog-card">
+      <div class="dialog-header">
+        <div>
+          <span class="dialog-role">CLOUD DRIVE LIVE SYNC</span>
+          <h2 id="sync-modal-title" class="dialog-name">Google 雲端硬碟新聞剪輯同步中心</h2>
+        </div>
+        <button id="btn-close-sync" class="icon-close" type="button" aria-label="關閉同步視窗">✕</button>
+      </div>
+
+      <div class="sync-body">
+        <p class="sync-intro">
+          本場景綁定楊梅高中歷年新聞剪輯雲端資料夾（<code>13BCUSDr706Oahv922mA8EaUQfSoAPxsb</code>），自動解析「<code>日期_主題.pdf</code>」格式，並在最新年份之後自動保留<strong>未來 10 年預留時空膠囊</strong>。
+        </p>
+
+        <div class="sync-stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">目前典藏年份</span>
+            <strong id="sync-stat-years" class="stat-value">18 年</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">已收錄新聞 PDF</span>
+            <strong id="sync-stat-clips" class="stat-value">341 則</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">未來預留膠囊</span>
+            <strong id="sync-stat-future" class="stat-value">10 座</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">最近同步時間</span>
+            <strong id="sync-stat-time" class="stat-value">—</strong>
+          </div>
+        </div>
+
+        <label class="sync-field">
+          <span>選填 Google Drive API Key（供純靜態網頁免後端直接查詢最新雲端檔案）：</span>
+          <input
+            id="input-gdrive-apikey"
+            type="password"
+            class="clip-search-input"
+            placeholder="AIza...（留空則自動使用內建同步伺服器或公開資料夾解析）"
+          />
+        </label>
+
+        <div id="sync-log" class="sync-log" role="status">準備就緒，可隨時檢查雲端硬碟新增的年份資料夾與新聞 PDF。</div>
+      </div>
+
+      <div class="sync-footer">
+        <a
+          href="https://drive.google.com/drive/folders/13BCUSDr706Oahv922mA8EaUQfSoAPxsb"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="secondary-link"
+        >
+          前往原始雲端硬碟資料夾
+        </a>
+        <div class="sync-btn-group">
+          <button id="btn-run-sync" class="btn-primary" type="button">立即同步最新年份與檔案</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主程式模組 -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
